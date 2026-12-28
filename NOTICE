@@ -1,0 +1,36 @@
+Oregon Trail door
+
+With thanks to Dan Heskett
+--------------------------
+This door is a Go port of OpenTrail, by Dan Heskett:
+
+    https://github.com/dannyheskett/opentrail
+    Copyright (c) 2026 Dan Heskett, MIT License (see LICENSE-OpenTrail)
+
+He recovered The Oregon Trail from its BASIC listings, data tables and machine
+code, and rebuilt it rule for rule and pixel for pixel. The rules engine, the
+emulated Apple II, the classic screens, the hunt and the raft in
+internal/trail, and the colour decoding in internal/video/apple.go, are his
+work carried over to Go. The comments citing the BASIC's line numbers are his.
+
+The original game
+-----------------
+The Oregon Trail was made by MECC (Apple II, 1985, version 1.4). Its content is
+NOT covered by the MIT License:
+
+- internal/trail/assets/*.bin: the original data files, unchanged, as OpenTrail
+  ships them;
+- the game's text, rules and data as ported into internal/trail.
+
+OpenTrail's own NOTICE says it publishes that content with the permission of
+the rights holder. That permission was given to OpenTrail. Before you
+distribute this door, ask Dan Heskett or the rights holder whether it covers
+you.
+
+The Oregon Trail is a trademark of its owner. This door is not affiliated with
+or endorsed by the trademark owner, Apple Inc. or OpenTrail.
+
+Tested with
+-----------
+GoTerm by mro-1337 (https://github.com/mro-1337/goterm). None of GoTerm's code
+is included here.

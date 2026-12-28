@@ -1,0 +1,7 @@
+  The Oregon Trail - BBS door v1.0.2
+  ----------------------------------
+The 1985 Apple II original, ported to Go
+from OpenTrail by Dan Heskett. JPEG XL,
+sixel and ANSI graphics, ANSI music.
+DOOR32.SYS, multinode, shared Top Ten.
+Native Windows 32/64 and Linux 32/64.
