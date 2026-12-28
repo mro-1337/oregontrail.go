@@ -1,0 +1,81 @@
+OREGON TRAIL ON MYSTIC BBS
+==========================
+Oregon Trail door 1.0.2
+
+The door is a native DOOR32.SYS door. Mystic starts it for each caller and
+gives it the caller's socket. It opens no port of its own.
+
+
+1. COPY THE FILES
+-----------------
+Make a directory for the door and unpack the archive for your system into it.
+These paths are examples; use your own.
+
+    Windows     C:\mystic\doors\oregon\oregon.exe
+    Linux       /mystic/doors/oregon/oregon
+
+On Linux, as the user Mystic runs as:
+
+    chmod +x /mystic/doors/oregon/oregon
+
+The door makes a directory "data" beside the program for the Top Ten and the
+tombstones. Mystic must be allowed to write there.
+
+
+2. ADD A MENU COMMAND
+---------------------
+Start the configuration (Windows: mystic -cfg   Linux: ./mystic -cfg), open the
+Menu Editor, and pick your theme and your doors menu. Insert a menu item:
+
+    Display Text   (O) The Oregon Trail
+    Hot Key        O
+    Access         as you like, for example  s20
+
+Then give the item a command:
+
+    Command        D3   (Execute DOOR32 program)
+    Data           Windows:  C:\mystic\doors\oregon\oregon.exe -D %Pdoor32.sys
+                   Linux:    /mystic/doors/oregon/oregon -D %Pdoor32.sys
+
+%P is the node's temp directory and already ends in a slash, so there is no
+space or slash between %P and door32.sys. Mystic writes a drop file for each
+node there, so any number of nodes can play at once.
+
+Do not use DD or DX: those are for other drop files and DOS doors.
+
+Mystic versions differ a little in what the fields are called.
+
+
+3. TRY IT
+---------
+Save, call your BBS with SyncTERM or GoTerm, and press O on that menu.
+
+
+OPTIONS FOR THE COMMAND LINE
+----------------------------
+    -gfx auto          do not ask: use the best graphics the terminal has
+    -music off         no ANSI music
+    -sysop-level 255   callers of security level 255 may use the game's
+                       Management Options (Ctrl-A at the main menu) to clear
+                       the Top Ten and the tombstones
+    -data DIR          keep the shared files somewhere else
+
+    Example:  C:\mystic\doors\oregon\oregon.exe -D %Pdoor32.sys -gfx auto
+
+
+IF IT DOES NOT WORK
+-------------------
+It returns to the BBS at once
+    Look in data/oregon.log beside the program. "File not found" or "no such
+    file" means the drop file: check the command is D3 and that it says
+    %Pdoor32.sys. On Linux the name is all lower case.
+
+Nothing is written to oregon.log at all
+    The program did not start. Check the path in Data, and chmod +x on Linux.
+
+It fails if your Mystic path has spaces in it
+    Put the drop file in quotes:  -D "%Pdoor32.sys"
+
+Linux only: nothing appears, or keys do nothing
+    Add -stdio to the end of the command line. The door does this by itself
+    if the drop file's socket is not usable.

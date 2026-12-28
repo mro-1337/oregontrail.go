@@ -1,0 +1,92 @@
+OREGON TRAIL ON SYNCHRONET BBS
+==============================
+Oregon Trail door 1.0.2
+
+The door is a native DOOR32.SYS door. Synchronet starts it for each caller and
+gives it the caller's socket. It opens no port of its own.
+
+
+1. COPY THE FILES
+-----------------
+Make a directory "oregon" in Synchronet's xtrn directory, and unpack the
+archive for your system into it:
+
+    Windows     C:\sbbs\xtrn\oregon\oregon.exe
+    Linux       /sbbs/xtrn/oregon/oregon
+
+On Linux, as the user Synchronet runs as:
+
+    chmod +x /sbbs/xtrn/oregon/oregon
+
+The door makes a directory "data" beside the program for the Top Ten and the
+tombstones. Synchronet must be allowed to write there.
+
+
+2A. INSTALL IT WITH ONE COMMAND
+-------------------------------
+The archive has an install-xtrn.ini for Synchronet's own installer. From
+Synchronet's exec directory:
+
+    Windows     jsexec install-xtrn ..\xtrn\oregon
+    Linux       ./jsexec install-xtrn ../xtrn/oregon
+
+It asks which section to put the door in. Then go to step 3.
+
+
+2B. OR ADD IT BY HAND IN SCFG
+-----------------------------
+SCFG -> External Programs -> Online Programs (Doors) -> a section -> insert.
+
+    Name                       The Oregon Trail
+    Internal Code              OREGON
+    Start-up Directory         ../xtrn/oregon
+    Command Line               Windows:  oregon.exe -D %f
+                               Linux:    ./oregon -D %f
+    Multiple Concurrent Users  Yes
+    I/O Method                 Socket
+    Native Executable/Script   Yes
+    Use Shell or New Context   No
+    Modify User Data           No
+    BBS Drop File Type         DOOR32.SYS   (some versions call it "Mystic")
+    Place Drop File In         Node Directory
+
+Leave everything else as it is. Save, and leave SCFG.
+
+%f is the drop file's full path. Synchronet puts quotes round it if it has
+spaces.
+
+
+3. TRY IT
+---------
+Call your BBS with SyncTERM or GoTerm and run the door. Synchronet normally
+picks up the change by itself; if the door is not listed, recycle the terminal
+server.
+
+
+OPTIONS FOR THE COMMAND LINE
+----------------------------
+    -gfx auto          do not ask: use the best graphics the terminal has
+    -music off         no ANSI music
+    -sysop-level 90    callers of security level 90 and up may use the game's
+                       Management Options (Ctrl-A at the main menu) to clear
+                       the Top Ten and the tombstones
+    -data DIR          keep the shared files somewhere else
+
+    Example:  oregon.exe -D %f -gfx auto -sysop-level 90
+
+
+IF IT DOES NOT WORK
+-------------------
+It returns to the BBS at once
+    Look in data/oregon.log beside the program, then in Synchronet's terminal
+    server log. "File not found" means the drop file: check %f and the drop
+    file type.
+
+Nothing is written to oregon.log at all
+    The program did not start. Check the start-up directory and command line;
+    on Linux, the "./" and chmod +x; on Windows, Native Executable = Yes.
+
+The screen is garbage, or keys do nothing
+    Check that I/O Method is Socket. If you must use Standard, add -stdio to
+    the command line; Synchronet may then translate the characters, so sixel
+    and JPEG XL may not get through.
