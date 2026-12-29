@@ -521,6 +521,7 @@ func winToptenShow(sh *Shell, qualified int) {
 	shPrint(sh, "\f\r") // 2000
 	ampWind(m, -2147483647-1)
 	ampImage(m, 5, 55, 0)
+	m.sess.headed(m, "The Oregon Top Ten")
 	ampCo(m, 10, 20)
 	shPrint(sh, "Name\r")
 	ampCo(m, 130, 20)

@@ -50,14 +50,16 @@ func shBox(sh *Shell, x1 int, y1 int, x2 int, y2 int) {
 	sh.x2 = x2
 	sh.y2 = y2
 	ampTake(m, x1, y1, x2, y2, sh.pa)
-	ampBox(m, x1, y1, x2, y2, -2147483647-1)
-	for l := 1; l <= 3; l++ {
-		hplot(m, x1+l, y1+4-l)
-		hplotTo(m, x2-l, y1+4-l)
-		hplotTo(m, x2-l, y2-4+l)
-		hplotTo(m, x1+l, y2-4+l)
-		hplotTo(m, x1+l, y1+4-l)
-	}
+	m.sess.boxed(m, x1, y1, x2, y2, func() {
+		ampBox(m, x1, y1, x2, y2, -2147483647-1)
+		for l := 1; l <= 3; l++ {
+			hplot(m, x1+l, y1+4-l)
+			hplotTo(m, x2-l, y1+4-l)
+			hplotTo(m, x2-l, y2-4+l)
+			hplotTo(m, x1+l, y2-4+l)
+			hplotTo(m, x1+l, y1+4-l)
+		}
+	})
 	narrow := iif(sh.common != 0, 16, 11)
 	ampDfw(m, 7, x1+8, y1+6, x2-narrow-x1, y2-6-y1)
 	ampWind(m, 7)

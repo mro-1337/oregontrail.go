@@ -922,7 +922,7 @@ func trailPartAsk(sh *Shell, part int) int { // PART.LIB:42000
 	ampWind(m, -2147483647-1) // PART.LIB:42000
 	ampImage(m, 4, 185, 29)
 	ampBox(m, 0, 111, 278, 111+9, 3)
-	ampBox(m, 7, 66, 272, 97, -2147483647-1)
+	m.sess.boxed(m, 7, 66, 272, 97, func() { ampBox(m, 7, 66, 272, 97, -2147483647-1) })
 	ampDfw(m, 7, 15, 68, 250, 27)
 	ampWind(m, 7)
 	shPrintf(sh, "Broken wagon %s.  Would you like to try to repair it? ", STORE_UNIT[part-2])

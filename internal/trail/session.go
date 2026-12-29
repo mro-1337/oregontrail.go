@@ -26,14 +26,17 @@ type Session struct {
 	dir  string
 	idle func()
 
-	inGame  bool
-	sysop   bool // may use the original's Management Options (Ctrl-A)
-	onNote  func(pitch int, ms float64)
-	overlay *Mach
-	glyphs  []Glyph
-	asking  bool
-	word    int
-	last    Glyph
+	inGame   bool
+	sysop    bool // may use the original's Management Options (Ctrl-A)
+	onNote   func(pitch int, ms float64)
+	overlay  *Mach
+	glyphs   []Glyph
+	asking   bool
+	word     int
+	last     Glyph
+	boxes    []*box // message boxes, the newest last
+	boxing   bool
+	headings []heading
 }
 
 // Options configure a session.
@@ -132,7 +135,7 @@ func (s *Session) AskQuit(on bool) {
 	ampHook(&c)
 	ampHsp(&c, 2, 0)
 	c.invflg = 0xFF
-	overlayBox(&c, 56, 76, 223, 104)
+	overlayBox(&c, quitBox.x1, quitBox.y1, quitBox.x2, quitBox.y2)
 	ampPrint(&c, "Do you want to quit\r")
 	ampPrint(&c, "the game? (Y/N)")
 	textFlush(&c)

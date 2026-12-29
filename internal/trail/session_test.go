@@ -2,6 +2,7 @@ package trail
 
 import (
 	"os"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -111,5 +112,61 @@ func TestGlyphsWhileTyping(t *testing.T) {
 	}
 	if out != "67" || n != 2 {
 		t.Fatalf("typed %q, %d digits seen", out, n)
+	}
+}
+
+// lines reads the text of the page back, a line for each row of letters.
+func lines(s *Session) string {
+	_, glyphs := s.Text()
+	sort.Slice(glyphs, func(i, j int) bool {
+		a, b := glyphs[i], glyphs[j]
+		return a.Y < b.Y || a.Y == b.Y && a.X < b.X
+	})
+	var b strings.Builder
+	for i, g := range glyphs {
+		if i > 0 && g.Y != glyphs[i-1].Y {
+			b.WriteByte('\n')
+		}
+		b.WriteByte(g.Ch)
+	}
+	return b.String()
+}
+
+// A message over the "How many days" box takes that box's place, and leaves no
+// pieces of it or of the words round it.
+func TestBoxOverBox(t *testing.T) {
+	s := NewSession(Options{})
+	m, sh := &s.m, &s.sh
+	m.load(nil, "FONT", m.ram[0x6BEB:], 0x7024-0x6BEB)
+	ampHook(m)
+	ampHsp(m, 2, 0)
+	ampCo(m, 0, 66)
+	shPrint(sh, "You may:\r")
+	ampCo(m, 30, 100)
+	shPrint(sh, "3. Look at map\r")
+	clean := append([]byte(nil), s.Page()...)
+	shBox(sh, 40, 60, 240, 88)
+	shPrint(sh, "How many days would you like to rest? \r")
+	if got := lines(s); strings.Contains(got, "You") || !strings.Contains(got, "Howmany") {
+		t.Fatalf("under a box:\n%s", got)
+	}
+	for _, name := range []string{"Zeke", "Christopher"} {
+		sh.goff = 10
+		trailscrBox700(sh, name+" has a fever.")
+		got := lines(s)
+		if !strings.Contains(got, name+"hasafever.") || strings.Contains(got, "many") || !strings.Contains(got, "Lookatmap") {
+			t.Fatalf("over the box:\n%s", got)
+		}
+		page, _ := s.Text()
+		b := s.boxes[len(s.boxes)-1]
+		for y := 0; y < 192; y++ {
+			for c := 0; c < 40; c++ {
+				// only words of the clean page may be missing, nothing may be added
+				if v := page[int(hiresRow(y))+c]; !b.has(c, y) && v&^clean[int(hiresRow(y))+c]&0x7F != 0 {
+					t.Fatalf("something is left at column %d, row %d", c, y)
+				}
+			}
+		}
+		shRestore(sh)
 	}
 }

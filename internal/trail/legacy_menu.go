@@ -42,6 +42,7 @@ func pointsHelp(sh *Shell) {
 	shPrint(sh, "\f\r")
 	ampWind(m, -2147483647-1)
 	ampImage(m, 6, 45, 0)
+	m.sess.headed(m, "On Arriving in Oregon")
 	shPrint(sh, "\r")
 	zy := 20
 	ampDfw(m, 7, 0, zy, 279, 191-zy)
@@ -107,6 +108,7 @@ func topTen(sh *Shell) {
 	shPrint(sh, "\f\r")
 	ampWind(m, -2147483647-1)
 	ampImage(m, 5, 55, 0)
+	m.sess.headed(m, "The Oregon Top Ten")
 	zy := 20
 	m.invflg = 0x3F
 	ampBox(m, 30, 18, 69, 29, 3)
@@ -505,6 +507,10 @@ func bootTitle(sh *Shell) {
 			}
 		}
 	}
+	m.sess.note(m,
+		heading{words: "The Oregon Trail", page: 0x20, y: 51, h: 16, c1: 6, c2: 33, inverse: true},
+		heading{words: "minnesota educational computing corporation", page: 0x20, y: 159, h: 11, c2: 40},
+		heading{words: "COPYRIGHT 1985", page: 0x20, y: 174, h: 7, c1: 27, c2: 40, inverse: true})
 	m.page2 = 0
 	if m.version != "" { // the version in the title's bottom right corner, as the
 		hp := int(m.hpag)
