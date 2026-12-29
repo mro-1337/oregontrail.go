@@ -22,7 +22,7 @@ import (
 	"oregontrail/internal/term"
 )
 
-const version = "1.0.2"
+const version = "1.0.3"
 
 type config struct {
 	drop, data, gfx, charset, music string

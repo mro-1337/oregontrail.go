@@ -7,7 +7,7 @@ sixel and ANSI graphics. It is one program with no other files, and no cgo.
 [OpenTrail](https://github.com/dannyheskett/opentrail), whose rebuilding of the
 original this is a port of. See [NOTICE](NOTICE).
 
-Version 1.0.2
+Version 1.0.3
 
 ## Install it as a door
 

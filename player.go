@@ -321,7 +321,8 @@ func (p *player) ask(on bool) {
 
 func (p *player) draw() {
 	now := time.Now()
-	if now.Sub(p.lastDraw) < 50*time.Millisecond || !p.t.Ready() {
+	if now.Sub(p.lastDraw) < 50*time.Millisecond || !p.t.Ready() ||
+		p.gfx >= gfxANSI24 && !p.quitAsked && p.s.Drawing() {
 		return
 	}
 	page := p.s.Page()
@@ -335,11 +336,11 @@ func (p *player) draw() {
 		p.shown, p.screen, p.status = nil, nil, ""
 	}
 	if p.stale || !bytes.Equal(page, p.page) {
-		pix := make([]uint8, video.AppleW*video.AppleH)
-		video.Decode(page, trail.RowOffset, pix)
 		if p.gfx >= gfxANSI24 {
-			b = p.drawANSI(b, pix)
+			b = p.drawANSI(b)
 		} else {
+			pix := make([]uint8, video.AppleW*video.AppleH)
+			video.Decode(page, trail.RowOffset, pix)
 			b = p.drawPicture(b, pix)
 		}
 		p.page = append(p.page[:0], page...)
@@ -378,16 +379,23 @@ func (p *player) statusText() string {
 	return s
 }
 
-func (p *player) drawANSI(b []byte, pix []uint8) []byte {
-	var text []video.Text
-	for _, g := range p.s.Glyphs() {
-		text = append(text, video.Text{X: g.X, Y: g.Y, W: g.W, H: g.H, Ch: g.Ch,
-			Inverse: g.Inverse, Centred: g.Centred, Cursor: g.Cursor, Layer: g.Layer})
-	}
-	scr := video.Render(pix, text, p.mode)
+func (p *player) drawANSI(b []byte) []byte {
+	scr := ansiScreen(p.s, p.mode)
 	b = video.Diff(b, p.screen, scr, p.mode)
 	p.screen = scr
 	return b
+}
+
+func ansiScreen(s *trail.Session, mode video.Mode) *video.Screen {
+	page, glyphs := s.Text()
+	pix := make([]uint8, video.AppleW*video.AppleH)
+	video.Decode(page, trail.RowOffset, pix)
+	var text []video.Text
+	for _, g := range glyphs {
+		text = append(text, video.Text{X: g.X, Y: g.Y, W: g.W, H: g.H, Ch: g.Ch,
+			Inverse: g.Inverse, Centred: g.Centred, Cursor: g.Cursor, Layer: g.Layer})
+	}
+	return video.Render(pix, text, mode)
 }
 
 // drawPicture sends the parts of the picture that changed, in whole text
