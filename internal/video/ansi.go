@@ -69,10 +69,25 @@ func Render(pix []uint8, text []Text, mode Mode) *Screen {
 		for y := max(t.Y-1, 0); y < min(t.Y+t.H+1, AppleH); y++ {
 			row := work[y*AppleW:]
 			for x := max(2*t.X-1, 0); x < min(2*(t.X+t.W)+3, AppleW); x++ {
-				underline := y == t.Y+t.H && (y+1 == AppleH || pix[(y+1)*AppleW+x] == 0)
-				if y >= t.Y && y < t.Y+t.H || underline || row[x] > 1 && c == 1 {
+				underline := !t.Inverse && y == t.Y+t.H && (y+1 == AppleH || pix[(y+1)*AppleW+x] == 0 || row[x] > 1)
+				if y >= t.Y && y < t.Y+t.H || underline {
 					row[x] = c
 				}
+			}
+		}
+	}
+	// The game's panels stop a pixel or two short of the right edge, which would
+	// make the last column a ragged one: run them on to the edge.
+	for y := 0; y < AppleH; y++ {
+		row := work[y*AppleW:][:AppleW]
+		for x := AppleW - 6; x < AppleW; x++ {
+			if row[x] == 0 && row[x-1] == row[x-3] {
+				row[x] = row[x-1]
+			}
+		}
+		for x := 2; x >= 0; x-- { // and the shifted colours start late
+			if row[x] == 0 && row[x+1] == row[x+3] {
+				row[x] = row[x+1]
 			}
 		}
 	}
@@ -103,6 +118,80 @@ func Render(pix []uint8, text []Text, mode Mode) *Screen {
 	for y := range half {
 		for x := range half[y] {
 			col[y][x] = mode.pick(half[y][x])
+		}
+	}
+	// Where the edge of a bar or panel crosses a half row there would be a dim
+	// stripe along it. Give that half row to whichever has more of it.
+	edge := func(x, y int) int { // lit lines, if the rest are black
+		n := 0
+		for j := 0; j < 4; j++ {
+			lit := 0
+			for _, p := range work[(y*4+j)*AppleW+x*7:][:7] {
+				if p != 0 {
+					lit++
+				}
+			}
+			if lit > 0 && lit < 6 {
+				return 0
+			}
+			n += lit / 6
+		}
+		if n > 2 {
+			return 0 // as good as solid
+		}
+		return n
+	}
+	was := col
+	for y := range half {
+		for x := 0; x < Cols; {
+			e, n := edge(x, y), x+1
+			for e > 0 && n < Cols && edge(n, y) == e {
+				n++
+			}
+			if e == 2 && n-x >= 5 || e == 1 && n-x >= 12 {
+				for ; x < n; x++ {
+					for _, v := range []int{y - 1, y + 1} {
+						if v < 0 || v >= Rows*2 || was[v][x] == 0 {
+							continue
+						}
+						if e == 1 {
+							col[y][x] = 0
+						} else if edge(x, v) == 0 {
+							col[y][x] = was[v][x]
+						}
+					}
+				}
+			}
+			x = n
+		}
+	}
+	// The border of a message box is three lines, so there is always a half row
+	// with two of them or more: make that one white, whatever the rest is.
+	border := func(x, y int) bool {
+		n := 0
+		for j := 0; j < 4; j++ {
+			lit := 0
+			for _, p := range work[(y*4+j)*AppleW+x*7:][:7] {
+				if p == 1 {
+					lit++
+				}
+			}
+			n += lit / 7
+		}
+		return n >= 2
+	}
+	for y := range half {
+		for x := 0; x < Cols; {
+			n := x
+			for n < Cols && border(n, y) {
+				n++
+			}
+			if n-x >= 12 {
+				for ; x < n; x++ {
+					col[y][x] = white
+				}
+			}
+			x = n + 1
 		}
 	}
 	// How badly a line of text would sit in a row: what its cells would cover
@@ -178,6 +267,9 @@ func (m Mode) pick(c rgb) uint32 {
 	}
 	best, bd := 0, 1<<30
 	for i, v := range VGA {
+		if i == 11 {
+			continue // the Apple has no yellow: it would be orange meeting white
+		}
 		dr, dg, db := c.r-int(v.R), c.g-int(v.G), c.b-int(v.B)
 		if d := 3*dr*dr + 6*dg*dg + db*db*2; d < bd {
 			best, bd = i, d
@@ -212,20 +304,33 @@ type line struct {
 // run of words starts where it did (centred ones stay centred, labels and
 // amounts that were flush right stay so) with its letters closed up.
 func layout(text []Text, cost func([]Text, int) int) []line {
-	rows := map[int][]Text{}
+	// Each message box is laid out by itself: its lines have nothing to do with
+	// those beside it.
+	layers := map[int]map[int][]Text{}
+	order := []int{}
 	for _, t := range text {
 		if t.Ch != ' ' {
-			rows[t.Y] = append(rows[t.Y], t)
+			if layers[t.Layer] == nil {
+				layers[t.Layer] = map[int][]Text{}
+				order = append(order, t.Layer)
+			}
+			layers[t.Layer][t.Y] = append(layers[t.Layer][t.Y], t)
 		}
 	}
+	sort.Ints(order) // the top one's last, over the rest
+	var out []line
+	for _, l := range order {
+		out = append(out, layoutLayer(layers[l], cost)...)
+	}
+	return out
+}
+
+func layoutLayer(rows map[int][]Text, cost func([]Text, int) int) []line {
 	at := textRows(rows, cost)
 	// Columns: places where words begin on at least two lines after a gap.
 	column := map[int]int{}
 	for _, ts := range rows {
 		sort.Slice(ts, func(i, j int) bool {
-			if ts[i].Layer != ts[j].Layer {
-				return ts[i].Layer < ts[j].Layer // the dialog's last, over the rest
-			}
 			return ts[i].X < ts[j].X
 		})
 		for i := range ts {
@@ -264,7 +369,7 @@ func layout(text []Text, cost func([]Text, int) int) []line {
 			for ; j < len(ts); j++ {
 				gap := ts[j].X - (ts[j-1].X + ts[j-1].W)
 				last := s[len(s)-1]
-				if ts[j].Inverse != ts[i].Inverse || ts[j].Layer != ts[i].Layer || gap > 20 ||
+				if ts[j].Inverse != ts[i].Inverse || gap > 20 ||
 					gap > 3 && gap < 8 && last == ':' ||
 					gap > 12 && !strings.ContainsRune(".!?\"", rune(last)) || // two spaces, not after a sentence
 					gap > 5 && column[ts[j].X] > 0 && number(ts[j]) {
@@ -314,7 +419,7 @@ func textRows(lines map[int][]Text, cost func([]Text, int) int) map[int]int {
 		for ; j < len(ys); j++ {
 			a, b := lines[ys[j-1]][0], lines[ys[j]][0]
 			gap := ys[j] - ys[j-1]
-			if gap > 18 || a.Inverse != b.Inverse || a.Layer != b.Layer {
+			if gap > 18 || a.Inverse != b.Inverse {
 				break
 			}
 			step := 1

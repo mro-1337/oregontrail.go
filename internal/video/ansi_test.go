@@ -63,3 +63,50 @@ func TestColumns(t *testing.T) {
 		t.Fatalf("sentence broken: %q", last)
 	}
 }
+
+// A panel is one colour to its very ends, wherever its edges fall.
+func TestPanelEdges(t *testing.T) {
+	for top := 40; top < 48; top++ {
+		pix := make([]uint8, AppleW*AppleH)
+		for y := top; y < top+30; y++ {
+			for x := 70; x < 420; x++ {
+				pix[y*AppleW+x] = 1
+			}
+		}
+		scr := Render(pix, nil, Mode{BrightBg: true})
+		for y := range scr {
+			for x := 11; x < 60; x++ {
+				if scr[y][x] != scr[y][10] {
+					t.Fatalf("top %d: row %d changes at column %d", top, y, x)
+				}
+			}
+			if c := scr[y][10]; c.Fg == 8 || c.Bg == 8 || c.Bg == 7 {
+				t.Fatalf("top %d: a dim stripe on row %d: %v", top, y, c)
+			}
+		}
+	}
+}
+
+// The border of a box shows on any background, wherever it falls.
+func TestBoxBorder(t *testing.T) {
+	for back := uint8(0); back < 6; back++ {
+		for top := 40; top < 48; top++ {
+			pix := make([]uint8, AppleW*AppleH)
+			for i := range pix {
+				pix[i] = back
+			}
+			for y := top; y < top+3; y++ {
+				for x := 70; x < 420; x++ {
+					pix[y*AppleW+x] = 1
+				}
+			}
+			found := false
+			for _, row := range Render(pix, nil, Mode{BrightBg: true}) {
+				found = found || row[30].Fg == 15 || row[30].Bg == 15
+			}
+			if !found {
+				t.Errorf("background %d, line %d: no border", back, top)
+			}
+		}
+	}
+}
