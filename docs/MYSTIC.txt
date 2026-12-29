@@ -1,6 +1,6 @@
 OREGON TRAIL ON MYSTIC BBS
 ==========================
-Oregon Trail door 1.0.2
+Oregon Trail door 1.0.3
 
 The door is a native DOOR32.SYS door. Mystic starts it for each caller and
 gives it the caller's socket. It opens no port of its own.
